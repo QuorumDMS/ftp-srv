@@ -9,6 +9,33 @@ const EventEmitter = require('events');
 const Connection = require('./connection');
 const {getNextPortFactory} = require('./helpers/find-port');
 
+/**
+ * Wraps any logger object to guarantee it exposes a bunyan-compatible
+ * .child() method. If the logger already has .child() (e.g. Bunyan, Pino)
+ * it is returned as-is. Otherwise a thin shim is built that:
+ *   - proxies trace/debug/info/warn/error/fatal to the underlying logger
+ *   - returns itself from .child() so nested child loggers work
+ */
+function wrapLogger(log) {
+  if (log && typeof log.child === 'function') return log;
+
+  const levels = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'];
+  const wrapped = {};
+
+  levels.forEach((level) => {
+    wrapped[level] = (...args) => {
+      if (typeof log[level] === 'function') return log[level](...args);
+      // Fall back to console.log / log.log for loggers without level methods
+      if (typeof log.log === 'function') return log.log(...args);
+    };
+  });
+
+  // .child() must return a logger with the same interface
+  wrapped.child = () => wrapLogger(log);
+
+  return wrapped;
+}
+
 class FtpServer extends EventEmitter {
   constructor(options = {}) {
     super();
@@ -27,6 +54,10 @@ class FtpServer extends EventEmitter {
       timeout: 0,
       endOnProcessSignal: true,
     }, options);
+
+    // Normalise the logger so every downstream consumer (Connection etc.)
+    // can safely call .child() regardless of what the user passed in.
+    this.options.log = wrapLogger(this.options.log);
 
     this._greeting = this.setupGreeting(this.options.greeting);
     this._features = this.setupFeaturesMessage();
