@@ -8,6 +8,7 @@ const EventEmitter = require('events');
 
 const Connection = require('./connection');
 const {getNextPortFactory} = require('./helpers/find-port');
+const {normalizeLogger} = require('./helpers/logger');
 
 class FtpServer extends EventEmitter {
   constructor(options = {}) {
@@ -34,7 +35,7 @@ class FtpServer extends EventEmitter {
     delete this.options.greeting;
 
     this.connections = {};
-    this.log = this.options.log;
+    this.log = normalizeLogger(this.options.log);
     this.url = nodeUrl.parse(this.options.url);
     this.getNextPasvPort = getNextPortFactory(
       _.get(this, 'url.hostname'),

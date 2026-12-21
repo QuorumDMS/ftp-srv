@@ -156,6 +156,7 @@ __Allowable values:__
 
 #### `log`
 A [bunyan logger](https://github.com/trentm/node-bunyan) instance. Created by default.
+Any object with logging methods can be passed instead, for example `console`. Loggers that do not implement `child()` (or some of the bunyan level methods) are wrapped so that missing methods fall back to the closest available level (`trace` uses `debug`, `fatal` uses `error`, and so on).
 
 #### `timeout`
 Sets the timeout (in ms) after that an idle connection is closed by the server  
