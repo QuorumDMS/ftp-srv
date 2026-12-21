@@ -53,7 +53,7 @@ class FtpServer extends EventEmitter {
       socket.once('close', () => {
         this.emit('disconnect', {connection, id: connection.id, newConnectionCount: Object.keys(this.connections).length});
       })
-      
+
       this.emit('connect', {connection, id: connection.id, newConnectionCount: Object.keys(this.connections).length});
 
       const greeting = this._greeting || [];
@@ -68,7 +68,7 @@ class FtpServer extends EventEmitter {
       this.log.error(err, '[Event] error');
       this.emit('server-error', {error: err});
     });
-    
+
     const quit = _.debounce(this.quit.bind(this), 100);
 
     if (this.options.endOnProcessSignal) {
@@ -92,10 +92,11 @@ class FtpServer extends EventEmitter {
       this.server.listen(this.url.port, this.url.hostname, (err) => {
         this.server.removeListener('error', reject);
         if (err) return reject(err);
+        const listeningPort = this.server.address().port;
         this.log.info({
           protocol: this.url.protocol.replace(/\W/g, ''),
           ip: this.url.hostname,
-          port: this.url.port
+          port:listeningPort
         }, 'Listening');
         resolve('Listening');
       });
@@ -141,7 +142,7 @@ class FtpServer extends EventEmitter {
       } catch (err) {
         this.log.error(err, 'Error closing connection', {id});
       }
-      
+
       resolve('Disconnected');
     });
   }
