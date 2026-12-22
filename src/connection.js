@@ -75,6 +75,26 @@ class FtpConnection extends EventEmitter {
       .then(() => this.commandSocket && this.commandSocket.destroy());
   }
 
+  pauseTimeout() {
+    const timeout = this.server && this.server.options.timeout;
+    if (!timeout || timeout <= 0) return;
+    this.commandSocket.setTimeout(0);
+    const socket = this.connector && this.connector.socket;
+    if (socket) {
+      socket.setTimeout(timeout);
+      socket.once('timeout', () => {
+        this.log.trace('Data timeout');
+        this.close();
+      });
+    }
+  }
+
+  resumeTimeout() {
+    const timeout = this.server && this.server.options.timeout;
+    if (!timeout || timeout <= 0) return;
+    this.commandSocket.setTimeout(timeout);
+  }
+
   login(username, password) {
     return Promise.try(() => {
       const loginListeners = this.server.listeners('login');

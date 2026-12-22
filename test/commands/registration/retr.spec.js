@@ -15,6 +15,8 @@ describe(CMD, function () {
       resume: () => {}
     },
     reply: () => Promise.resolve(),
+    pauseTimeout: () => {},
+    resumeTimeout: () => {},
     connector: {
       waitForConnection: () => Promise.resolve({
         resume: () => {}

@@ -9,7 +9,10 @@ module.exports = {
     const filePath = command.arg;
 
     return this.connector.waitForConnection()
-    .tap(() => this.commandSocket.pause())
+    .tap(() => {
+      this.commandSocket.pause();
+      this.pauseTimeout();
+    })
     .then(() => Promise.try(() => this.fs.read(filePath, {start: this.restByteCount})))
     .then((fsResponse) => {
       let {stream, clientPath} = fsResponse;
@@ -57,6 +60,7 @@ module.exports = {
     .then(() => {
       this.connector.end();
       this.commandSocket.resume();
+      this.resumeTimeout();
     });
   },
   syntax: '{{cmd}} <path>',
