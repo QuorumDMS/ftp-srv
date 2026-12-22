@@ -15,7 +15,10 @@ module.exports = {
 
     const path = command.arg || '.';
     return this.connector.waitForConnection()
-    .tap(() => this.commandSocket.pause())
+    .tap(() => {
+      this.commandSocket.pause();
+      this.pauseTimeout();
+    })
     .then(() => Promise.try(() => this.fs.get(path)))
     .then((stat) => stat.isDirectory() ? Promise.try(() => this.fs.list(path)) : [stat])
     .then((files) => {
@@ -50,6 +53,7 @@ module.exports = {
     .then(() => {
       this.connector.end();
       this.commandSocket.resume();
+      this.resumeTimeout();
     });
   },
   syntax: '{{cmd}} [<path>]',

@@ -9,6 +9,8 @@ describe(CMD, function () {
   let log = bunyan.createLogger({name: CMD});
   const mockClient = {
     reply: () => {},
+    pauseTimeout: () => {},
+    resumeTimeout: () => {},
     fs: {
       list: () => {},
       get: () => {}
