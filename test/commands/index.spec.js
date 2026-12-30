@@ -21,6 +21,7 @@ describe('FtpCommands', function () {
 
   beforeEach(() => {
     sandbox = sinon.sandbox.create().usingPromise(Promise);
+    mockConnection.connector = {end: sandbox.spy()};
 
     commands = new FtpCommands(mockConnection);
 
@@ -100,6 +101,14 @@ describe('FtpCommands', function () {
         expect(mockConnection.reply.callCount).to.equal(1);
         expect(mockConnection.reply.args[0][0]).to.equal(502);
         expect(mockConnection.reply.args[0][1]).to.match(/blacklisted/);
+        expect(mockConnection.connector.end.callCount).to.equal(1);
+      });
+    });
+
+    it('releases the connector when the command is not allowed', () => {
+      return commands.handle('bad')
+      .then(() => {
+        expect(mockConnection.connector.end.callCount).to.equal(1);
       });
     });
 
@@ -110,6 +119,7 @@ describe('FtpCommands', function () {
         expect(mockConnection.reply.callCount).to.equal(1);
         expect(mockConnection.reply.args[0][0]).to.equal(502);
         expect(mockConnection.reply.args[0][1]).to.match(/whitelisted/);
+        expect(mockConnection.connector.end.callCount).to.equal(1);
       });
     });
 
@@ -119,6 +129,7 @@ describe('FtpCommands', function () {
         expect(mockConnection.reply.callCount).to.equal(1);
         expect(mockConnection.reply.args[0][0]).to.equal(530);
         expect(mockConnection.reply.args[0][1]).to.match(/authentication/);
+        expect(mockConnection.connector.end.callCount).to.equal(1);
       });
     });
   });

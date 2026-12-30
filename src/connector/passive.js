@@ -66,7 +66,9 @@ class Passive extends Connector {
       this.dataServer.on('error', (err) => this.server && this.server.emit('client-error', {connection: this.connection, context: 'dataServer', error: err}));
       this.dataServer.once('close', () => {
         this.log.trace('Passive server closed');
-        this.end();
+        // A rejected command may have already replaced this connector; do not
+        // clobber the replacement when this server closes asynchronously.
+        if (this.connection.connector === this) this.end();
       });
 
       if (this.connection.secure) {

@@ -34,6 +34,13 @@ class FtpCommands {
     return command;
   }
 
+  // Release any passive listener or data socket after a rejected command so a
+  // failed transfer cannot leave the passive port open until the idle timeout.
+  _endConnector() {
+    const connector = this.connection.connector;
+    if (connector && typeof connector.end === 'function') connector.end();
+  }
+
   handle(command) {
     if (typeof command === 'string') command = this.parse(command);
 
@@ -45,24 +52,29 @@ class FtpCommands {
     log.trace({command: logCommand}, 'Handle command');
 
     if (!REGISTRY.hasOwnProperty(command.directive)) {
+      this._endConnector();
       return this.connection.reply(502, `Command not allowed: ${command.directive}`);
     }
 
     if (_.includes(this.blacklist, command.directive)) {
+      this._endConnector();
       return this.connection.reply(502, `Command blacklisted: ${command.directive}`);
     }
 
     if (this.whitelist.length > 0 && !_.includes(this.whitelist, command.directive)) {
+      this._endConnector();
       return this.connection.reply(502, `Command not whitelisted: ${command.directive}`);
     }
 
     const commandRegister = REGISTRY[command.directive];
     const commandFlags = _.get(commandRegister, 'flags', {});
     if (!commandFlags.no_auth && !this.connection.authenticated) {
+      this._endConnector();
       return this.connection.reply(530, `Command requires authentication: ${command.directive}`);
     }
 
     if (!commandRegister.handler) {
+      this._endConnector();
       return this.connection.reply(502, `Handler not set on command: ${command.directive}`);
     }
 
